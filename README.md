@@ -110,9 +110,10 @@ The app fetches `https://thewittyswan.space/posts.json` and
 `https://thewittyswan.space/portfolio.json` at startup, then refreshes both
 feeds every 10 minutes. Results are cached in memory; if a feed is temporarily
 unavailable, the terminal keeps serving its last known cache. The `refresh`
-command updates both feeds on demand. Feed requests have an eight-second
-timeout and log fetch, status, or decode errors without discarding the last
-valid cache.
+command updates both feeds on demand and reports a failure for either feed
+instead of claiming a successful refresh. Background feed requests have an
+eight-second timeout and log fetch, status, or decode errors without
+discarding the last valid cache.
 
 ## Security
 

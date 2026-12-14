@@ -2,7 +2,9 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
+	"fmt"
 	"log"
 	"net/http"
 	"sync"
@@ -76,6 +78,28 @@ type Achievement struct {
 	Year        string `json:"year"`
 }
 
+func (a *Achievement) UnmarshalJSON(data []byte) error {
+	value := bytes.TrimSpace(data)
+	if len(value) > 0 && value[0] == '"' {
+		var title string
+		if err := json.Unmarshal(value, &title); err != nil {
+			return err
+		}
+		a.Title = title
+		a.Description = ""
+		a.Year = ""
+		return nil
+	}
+
+	type achievementFields Achievement
+	var fields achievementFields
+	if err := json.Unmarshal(value, &fields); err != nil {
+		return err
+	}
+	*a = Achievement(fields)
+	return nil
+}
+
 type Resume struct {
 	Summary string `json:"summary"`
 	PDFURL  string `json:"pdf_url"`
@@ -103,27 +127,25 @@ var (
 // or your own site, exactly like postsURL in blog.go.
 const portfolioURL = "https://thewittyswan.space/portfolio.json"
 
-func fetchPortfolio() {
+func fetchPortfolio() error {
 	resp, err := feedHTTPClient.Get(portfolioURL)
 	if err != nil {
-		log.Printf("fetch portfolio feed: %v", err)
-		return
+		return fmt.Errorf("fetch portfolio feed: %w", err)
 	}
 	defer closeAndLog("portfolio feed response body", resp.Body)
 	if resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices {
-		log.Printf("fetch portfolio feed: HTTP %d", resp.StatusCode)
-		return
+		return fmt.Errorf("fetch portfolio feed: HTTP %d", resp.StatusCode)
 	}
 
 	var p Portfolio
 	if err := json.NewDecoder(resp.Body).Decode(&p); err != nil {
-		log.Printf("decode portfolio feed: %v", err)
-		return
+		return fmt.Errorf("decode portfolio feed: %w", err)
 	}
 
 	portfolioMutex.Lock()
 	portfolioCache = p
 	portfolioMutex.Unlock()
+	return nil
 }
 
 func getPortfolio() Portfolio {
@@ -133,11 +155,15 @@ func getPortfolio() Portfolio {
 }
 
 func startPortfolioSync() {
-	fetchPortfolio()
+	if err := fetchPortfolio(); err != nil {
+		log.Printf("%v", err)
+	}
 	ticker := time.NewTicker(10 * time.Minute)
 	go func() {
 		for range ticker.C {
-			fetchPortfolio()
+			if err := fetchPortfolio(); err != nil {
+				log.Printf("%v", err)
+			}
 		}
 	}()
 }

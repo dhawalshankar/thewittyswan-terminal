@@ -262,13 +262,18 @@ func handleGrep(args []string) string {
 }
 
 func handleRefresh() string {
-	fetchPosts()
-	fetchPortfolio()
-
-	return fmt.Sprintf(
-		"synced successfully\nblogs: %d\nportfolio: loaded",
-		len(getPosts()),
-	)
+	var results []string
+	if err := fetchPosts(); err != nil {
+		results = append(results, "blogs: refresh failed: "+err.Error())
+	} else {
+		results = append(results, fmt.Sprintf("blogs: refreshed (%d posts)", len(getPosts())))
+	}
+	if err := fetchPortfolio(); err != nil {
+		results = append(results, "portfolio: refresh failed: "+err.Error())
+	} else {
+		results = append(results, "portfolio: refreshed")
+	}
+	return strings.Join(results, "\n")
 }
 
 // handleHeaders — extended for OWASP A02 (Security Misconfiguration).

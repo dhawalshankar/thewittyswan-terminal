@@ -3,6 +3,7 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"log"
 	"net/http"
 	"sync"
@@ -26,27 +27,25 @@ const postsURL = "https://thewittyswan.space/posts.json"
 
 var feedHTTPClient = &http.Client{Timeout: 8 * time.Second}
 
-func fetchPosts() {
+func fetchPosts() error {
 	resp, err := feedHTTPClient.Get(postsURL)
 	if err != nil {
-		log.Printf("fetch blog feed: %v", err)
-		return
+		return fmt.Errorf("fetch blog feed: %w", err)
 	}
 	defer closeAndLog("blog feed response body", resp.Body)
 	if resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices {
-		log.Printf("fetch blog feed: HTTP %d", resp.StatusCode)
-		return
+		return fmt.Errorf("fetch blog feed: HTTP %d", resp.StatusCode)
 	}
 
 	var posts []Post
 	if err := json.NewDecoder(resp.Body).Decode(&posts); err != nil {
-		log.Printf("decode blog feed: %v", err)
-		return
+		return fmt.Errorf("decode blog feed: %w", err)
 	}
 
 	postsMutex.Lock()
 	postsCache = posts
 	postsMutex.Unlock()
+	return nil
 }
 
 func getPosts() []Post {
@@ -56,11 +55,15 @@ func getPosts() []Post {
 }
 
 func startBlogSync() {
-	fetchPosts()
+	if err := fetchPosts(); err != nil {
+		log.Printf("%v", err)
+	}
 	ticker := time.NewTicker(10 * time.Minute)
 	go func() {
 		for range ticker.C {
-			fetchPosts()
+			if err := fetchPosts(); err != nil {
+				log.Printf("%v", err)
+			}
 		}
 	}()
 }

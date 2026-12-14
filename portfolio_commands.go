@@ -93,6 +93,9 @@ func handleResume(args []string) string {
 		switch args[0] {
 		case "pdf", "open", "download":
 			if p.Resume.PDFURL == "" {
+				if p.Profile.Name == "" {
+					return "portfolio data not loaded yet — type 'refresh' to retry"
+				}
 				return "resume PDF link not configured"
 			}
 			return fmt.Sprintf("opening resume: %s", p.Resume.PDFURL)
@@ -201,9 +204,15 @@ func handleAchievements() string {
 
 	var lines []string
 	for _, a := range p.Achievements {
-		lines = append(lines,
-			fmt.Sprintf("%s (%s)\n%s\n", a.Title, a.Year, a.Description),
-		)
+		title := a.Title
+		if a.Year != "" {
+			title += " (" + a.Year + ")"
+		}
+		if a.Description != "" {
+			lines = append(lines, fmt.Sprintf("%s\n%s\n", title, a.Description))
+		} else {
+			lines = append(lines, title)
+		}
 	}
 
 	return strings.Join(lines, "\n")
