@@ -37,6 +37,12 @@ func TestRunCommandCatMatchesMultiwordTitle(t *testing.T) {
 	}
 }
 
+func TestHandleUptimeUsesIndiaStandardTime(t *testing.T) {
+	if got := handleUptime(); !strings.HasSuffix(got, " IST") {
+		t.Errorf("handleUptime() = %q, want IST timezone", got)
+	}
+}
+
 func TestClientIPTrustsForwardedHeaderOnlyFromLoopback(t *testing.T) {
 	tests := []struct {
 		name       string

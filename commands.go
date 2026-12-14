@@ -16,6 +16,7 @@ import (
 )
 
 var validHostPattern = regexp.MustCompile(`^[a-zA-Z0-9.-]+$`)
+var indiaStandardTime = time.FixedZone("IST", 5*60*60+30*60)
 
 func closeAndLog(description string, closer io.Closer) {
 	if err := closer.Close(); err != nil {
@@ -748,5 +749,5 @@ func handlePwd() string {
 }
 
 func handleUptime() string {
-	return fmt.Sprintf("up since server start — %s", time.Now().Format("15:04:05 MST"))
+	return fmt.Sprintf("up since server start — %s", time.Now().In(indiaStandardTime).Format("15:04:05 MST"))
 }

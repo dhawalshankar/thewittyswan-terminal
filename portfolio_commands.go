@@ -323,7 +323,7 @@ func handleHelp() string {
 		{"echo <text>", "print text back"},
 		{"date", "current date and time"},
 		{"uname", "system info"},
-		{"uptime", "server uptime"},
+		{"uptime", "server clock in India Standard Time"},
 	}))
 
 	out = append(out, section("SYSTEM", []cmdEntry{
