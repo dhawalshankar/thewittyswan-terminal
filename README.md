@@ -121,15 +121,22 @@ The `/run` endpoint treats commands as untrusted input:
 - Per-IP token-bucket rate limiting with `golang.org/x/time/rate`
 - Security headers including CSP, HSTS, frame blocking, and MIME-sniffing
   protection
-- Hostname validation and DNS checks that block loopback, private, link-local,
-  multicast, unspecified, and cloud metadata addresses
+- Host validation rejects known loopback, private, link-local, multicast,
+  unspecified, and cloud-metadata addresses, but outbound connections are not
+  yet pinned to those validated addresses and redirect targets are not
+  revalidated. Treat network commands as best-effort, not as a security
+  boundary, until [issue #4](https://github.com/DhawalShankar/thewittyswan-terminal/issues/4)
+  is resolved.
+- Public IPv6 literals can pass validation but are not correctly formatted by
+  every network command; see [issue #3](https://github.com/DhawalShankar/thewittyswan-terminal/issues/3).
 - Three-second DNS and eight-second outbound HTTP timeouts
 - HTTP server read/write/idle timeouts and an 8 KiB limit on `/run` request
   bodies
 - Forwarded client IPs are trusted only when the connection comes from the
   loopback reverse proxy
 - The `curl` command previews at most 2,000 response bytes
-- TLS inspection and network tools routed through the same host guard
+- TLS, HTTP, TCP, and port-check commands share host-validation helpers, but
+  destination enforcement is not yet complete (see issue #4).
 - No arbitrary shell execution; commands use an allowlisted dispatcher
 
 See `main.go`, `commands.go`, and `portfolio_commands.go` for the relevant
@@ -148,6 +155,15 @@ nonempty.
 
 See [`deploy/README.md`](deploy/README.md) for deployment details.
 
+## Project policies
+
+This repository is public for portfolio review, but it is not open source and
+does not grant a public reuse license. See [LICENSE](LICENSE) for the rights
+notice. Issues and pull requests are welcome; review the
+[contribution guide](CONTRIBUTING.md) before proposing code changes. Also see
+the [Code of Conduct](CODE_OF_CONDUCT.md), [Security Policy](SECURITY.md),
+[Support](SUPPORT.md), and [Governance](GOVERNANCE.md).
+
 ## License
 
-Personal project, all rights reserved.
+Personal project; all rights reserved. See [LICENSE](LICENSE).
